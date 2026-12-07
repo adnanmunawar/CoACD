@@ -31,6 +31,11 @@ if __name__ == "__main__":
     )
     parser.add_argument("--quiet", action="store_true", help="do not print logs")
     parser.add_argument(
+        "--mtl",
+        action="store_true",
+        help="generate an MTL file when outputting an OBJ mesh",
+    )
+    parser.add_argument(
         "-t",
         "--threshold",
         type=float,
@@ -173,21 +178,24 @@ if __name__ == "__main__":
     colors = [np.random.rand(3) for _ in mesh_parts]
 
     if output_file.lower().endswith(".obj"):
-        mtl_file = os.path.splitext(output_file)[0] + ".mtl"
-        mtl_name = os.path.basename(mtl_file)
-        with open(mtl_file, "w") as mf:
-            for i, color in enumerate(colors):
-                mf.write(f"newmtl mat_{i}\n")
-                mf.write(f"Kd {color[0]:.6f} {color[1]:.6f} {color[2]:.6f}\n")
-                mf.write("Ka 0.000000 0.000000 0.000000\n")
-                mf.write("Ks 0.000000 0.000000 0.000000\n")
-                mf.write("d 1.0\n\n")
+        if args.mtl:
+            mtl_file = os.path.splitext(output_file)[0] + ".mtl"
+            mtl_name = os.path.basename(mtl_file)
+            with open(mtl_file, "w") as mf:
+                for i, color in enumerate(colors):
+                    mf.write(f"newmtl mat_{i}\n")
+                    mf.write(f"Kd {color[0]:.6f} {color[1]:.6f} {color[2]:.6f}\n")
+                    mf.write("Ka 0.000000 0.000000 0.000000\n")
+                    mf.write("Ks 0.000000 0.000000 0.000000\n")
+                    mf.write("d 1.0\n\n")
         with open(output_file, "w") as of:
-            of.write(f"mtllib {mtl_name}\n")
+            if args.mtl:
+                of.write(f"mtllib {mtl_name}\n")
             vertex_offset = 0
             for i, mesh in enumerate(mesh_parts):
                 of.write(f"o convex_{i}\n")
-                of.write(f"usemtl mat_{i}\n")
+                if args.mtl:
+                    of.write(f"usemtl mat_{i}\n")
                 for v in mesh.vertices:
                     of.write(f"v {v[0]:.6f} {v[1]:.6f} {v[2]:.6f}\n")
                 for f in mesh.faces:
